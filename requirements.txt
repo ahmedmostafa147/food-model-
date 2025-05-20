@@ -5,3 +5,4 @@ torchvision>=0.13.0
 pillow
 numpy
 python-multipart
+gdown>=4.5.1

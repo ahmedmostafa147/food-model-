@@ -5,6 +5,7 @@ from io import BytesIO
 from torchvision import transforms
 # Updated import for newer torchvision versions
 from torchvision.models.detection import fasterrcnn_resnet50_fpn
+import gc
 
 FRUIT_PROPERTIES = {
     "apple": {"density": 0.85, "calories": 52, "volume_range": (150, 230)},
@@ -35,9 +36,18 @@ def load_model(model_path):
             in_features = model.roi_heads.box_predictor.cls_score.in_features
             model.roi_heads.box_predictor = FastRCNNPredictor(in_features, num_classes)
         
+        # تحرير الذاكرة قبل تحميل النموذج
+        gc.collect()
+        torch.cuda.empty_cache() if torch.cuda.is_available() else None
+
         model.load_state_dict(torch.load(model_path, map_location=device))
         model.to(device)
         model.eval()
+
+        # تحسين أداء النموذج
+        if device.type == 'cuda':
+            model = model.half()  # تحويل النموذج إلى FP16 للأداء الأفضل على GPU
+            
         return model
     except Exception as e:
         print(f"Error loading model: {e}")
@@ -52,39 +62,53 @@ def estimate_volume(image):
     return np.mean([spherical_vol, ellipsoid_vol, cube_vol])
 
 def analyze_image_from_bytes(model, image_bytes):
-    image = Image.open(BytesIO(image_bytes)).convert("RGB")
-    transform = transforms.Compose([
-        transforms.Resize((224, 224)),
-        transforms.ToTensor(),
-        transforms.Normalize(mean=[0.485, 0.456, 0.406],
-                             std=[0.229, 0.224, 0.225])
-    ])
-    image_tensor = transform(image).unsqueeze(0).to(device)
+    try:
+        # تحسين معالجة الصورة
+        image = Image.open(BytesIO(image_bytes)).convert("RGB")
+        
+        # تحسين حجم الصورة للذاكرة
+        max_size = 1024
+        if max(image.size) > max_size:
+            ratio = max_size / max(image.size)
+            new_size = tuple(int(dim * ratio) for dim in image.size)
+            image = image.resize(new_size, Image.Resampling.LANCZOS)
+            
+        transform = transforms.Compose([
+            transforms.Resize((224, 224)),
+            transforms.ToTensor(),
+            transforms.Normalize(mean=[0.485, 0.456, 0.406],
+                                 std=[0.229, 0.224, 0.225])
+        ])
+        image_tensor = transform(image).unsqueeze(0).to(device)
 
-    with torch.no_grad():
-        prediction = model(image_tensor)[0]
-    
-    if len(prediction['labels']) == 0:
-        return {"status": "error", "message": "No fruit detected"}
-    
-    best_idx = torch.argmax(prediction['scores']).item()
-    label_idx = prediction['labels'][best_idx].item()
-    confidence = prediction['scores'][best_idx].item()
-    
-    fruit = list(FRUIT_PROPERTIES.keys())[label_idx - 1]
-    props = FRUIT_PROPERTIES[fruit]
-    pixel_vol = estimate_volume(image)
-    avg_volume = np.mean(props["volume_range"])
-    size_ratio = pixel_vol / avg_volume
-    est_vol = avg_volume * size_ratio
-    est_weight = est_vol * props["density"]
-    est_calories = (est_weight / 100) * props["calories"]
+        with torch.no_grad():
+            prediction = model(image_tensor)[0]
+        
+        if len(prediction['labels']) == 0:
+            return {"status": "error", "message": "No fruit detected"}
+        
+        best_idx = torch.argmax(prediction['scores']).item()
+        label_idx = prediction['labels'][best_idx].item()
+        confidence = prediction['scores'][best_idx].item()
+        
+        fruit = list(FRUIT_PROPERTIES.keys())[label_idx - 1]
+        props = FRUIT_PROPERTIES[fruit]
+        pixel_vol = estimate_volume(image)
+        avg_volume = np.mean(props["volume_range"])
+        size_ratio = pixel_vol / avg_volume
+        est_vol = avg_volume * size_ratio
+        est_weight = est_vol * props["density"]
+        est_calories = (est_weight / 100) * props["calories"]
 
-    return {
-        "status": "success",
-        "fruit": fruit,
-        "confidence": round(confidence, 3),
-        "volume_cm3": round(est_vol, 2),
-        "weight_g": round(est_weight, 2),
-        "calories_kcal": round(est_calories, 2)
-    }
+        return {
+            "status": "success",
+            "fruit": fruit,
+            "confidence": round(confidence, 3),
+            "volume_cm3": round(est_vol, 2),
+            "weight_g": round(est_weight, 2),
+            "calories_kcal": round(est_calories, 2)
+        }
+    finally:
+        # تنظيف الذاكرة
+        gc.collect()
+        torch.cuda.empty_cache() if torch.cuda.is_available() else None
