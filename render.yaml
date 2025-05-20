@@ -12,5 +12,7 @@ services:
         value: "./model/fasterrcnn_fruit_model.pth"
       - key: LOG_LEVEL
         value: "INFO"
+      - key: PORT
+        value: "10000"
     healthCheckPath: "/health"
     autoDeploy: true
