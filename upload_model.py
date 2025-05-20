@@ -9,15 +9,11 @@ local_model_path = 'fasterrcnn_fruit_model.pth'
 def setup_model():
     """نقل النموذج من المجلد المحلي إلى Persistent Disk"""
     print(f"مسار النموذج المستهدف: {model_path}")
-
-    # التأكد من أن model_dir ليس فارغًا
-    if not model_dir:
-        print("خطأ: مسار المجلد فارغ، تحقق من MODEL_PATH")
-        return
+    print(f"هل المسار {model_dir} قابل للكتابة؟ {os.access(model_dir, os.W_OK)}")
 
     # التحقق من وجود المجلد
     if not os.path.exists(model_dir):
-        print(f"خطأ: المجلد {model_dir} غير موجود ولا يمكن إنشاؤه (ربما بسبب صلاحيات)")
+        print(f"خطأ: المجلد {model_dir} غير موجود. تأكد من إعداد القرص الدائم في Render.")
         return
 
     # نقل ملف النموذج إلى Persistent Disk إذا لم يكن موجودًا بالفعل
@@ -27,8 +23,8 @@ def setup_model():
                 print(f"نقل النموذج من {local_model_path} إلى {model_path}")
                 shutil.copy2(local_model_path, model_path)
                 print("تم نقل النموذج بنجاح!")
-            except PermissionError as e:
-                print(f"خطأ في الصلاحيات عند نقل النموذج: {e}")
+            except Exception as e:
+                print(f"خطأ عند نقل النموذج: {e}")
                 return
         else:
             print(f"النموذج موجود بالفعل في {model_path}")
