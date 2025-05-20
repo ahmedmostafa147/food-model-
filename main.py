@@ -1,4 +1,4 @@
-from fastapi import FastAPI, File, UploadFile, HTTPException
+from fastapi import FastAPI, File, UploadFile, HTTPException, BackgroundTasks
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from model.model_utils import load_model, analyze_image_from_bytes
@@ -7,6 +7,9 @@ import os
 import uvicorn
 from PIL import Image
 from io import BytesIO
+import asyncio
+from functools import lru_cache
+import torch
 
 # إعداد Logging
 logging.basicConfig(level=logging.INFO)
@@ -59,6 +62,12 @@ def get_model():
             raise
     return model
 
+# حذف الدالة process_image لأنها غير ضرورية مع التصميم الجديد
+@lru_cache(maxsize=1)
+def get_cached_model():
+    """الحصول على نموذج مخزن مؤقتاً"""
+    return load_model(MODEL_PATH)
+
 async def validate_image(file: UploadFile):
     # التحقق من نوع الملف
     if not file.content_type.startswith('image/'):
@@ -88,28 +97,50 @@ async def health_check():
     return {"status": "healthy", "model_loaded": model is not None}
 
 @app.post("/analyze/")
-async def analyze(file: UploadFile = File(...)):
+async def analyze(background_tasks: BackgroundTasks, file: UploadFile = File(...)):
     try:
-        # التحقق من صحة الصورة
+        logger.info(f"Received file: {file.filename}")
+        
+        # قراءة وتحقق من الصورة
         image_bytes = await validate_image(file)
+        logger.info("Image validated successfully")
         
-        # تحميل النموذج عند الحاجة
-        current_model = get_model()
+        # استخدام النموذج المخزن مؤقتاً
+        try:
+            current_model = get_cached_model()
+            logger.info("Using cached model")
+        except Exception as e:
+            logger.error(f"Error loading cached model: {e}")
+            raise HTTPException(
+                status_code=500,
+                detail="Error loading model"
+            )
         
-        logger.info(f"Analyzing image: {file.filename}")
-        result = analyze_image_from_bytes(current_model, image_bytes)
-        logger.info(f"Analysis complete: {result}")
+        # تحليل الصورة
+        try:
+            result = analyze_image_from_bytes(current_model, image_bytes)
+            logger.info("Analysis completed successfully")
+        except Exception as e:
+            logger.error(f"Error during image analysis: {e}")
+            raise HTTPException(
+                status_code=500,
+                detail="Error analyzing image"
+            )
+        
+        # تنظيف الذاكرة في الخلفية
+        background_tasks.add_task(lambda: torch.cuda.empty_cache() if torch.cuda.is_available() else None)
         
         return JSONResponse(content=result)
+        
     except HTTPException as he:
         raise he
     except Exception as e:
-        error_message = str(e)
-        logger.error(f"Error in analysis: {error_message}")
-        return JSONResponse(
-            content={"status": "error", "message": error_message},
-            status_code=500
+        logger.exception("Unexpected error during analysis")
+        raise HTTPException(
+            status_code=500,
+            detail="Internal server error"
         )
+
 
 if __name__ == "__main__":
     # Get the port from environment variable (Render sets this)
