@@ -2,7 +2,7 @@ import os
 import shutil
 
 # المتغيرات البيئية لمسار النموذج (معرفة في render.yaml)
-model_path = os.environ.get('MODEL_PATH', '/models/fasterrcnn_fruit_model.pth')
+model_path = os.environ.get('MODEL_PATH', 'fasterrcnn_fruit_model.pth')
 model_dir = os.path.dirname(model_path)
 local_model_path = 'fasterrcnn_fruit_model.pth'
 
