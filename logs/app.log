@@ -1,0 +1,98 @@
+2025-05-20 19:43:58,229 - __main__ - INFO - Starting Uvicorn on port 8000
+2025-05-20 19:43:58,310 - main - INFO - Starting API server...
+2025-05-20 19:43:58,311 - main - DEBUG - Current working directory: C:\Users\spark\Downloads\fruit_api
+2025-05-20 19:43:58,311 - main - DEBUG - Model path: ./model/fasterrcnn_fruit_model.pth
+2025-05-20 19:43:58,312 - main - ERROR - Model file not found at ./model/fasterrcnn_fruit_model.pth!
+2025-05-20 19:44:29,712 - __main__ - INFO - Starting Uvicorn on port 8000
+2025-05-20 19:44:29,793 - main - INFO - Starting API server...
+2025-05-20 19:44:29,794 - main - DEBUG - Current working directory: C:\Users\spark\Downloads\fruit_api
+2025-05-20 19:44:29,794 - main - DEBUG - Model path: fasterrcnn_fruit_model.pth
+2025-05-20 19:44:29,796 - main - INFO - Model file exists! Size: 158.15 MB
+2025-05-20 19:44:29,796 - model.model_utils - INFO - Loading model from fasterrcnn_fruit_model.pth
+2025-05-20 19:44:29,797 - model.model_utils - DEBUG - Using device: cpu
+2025-05-20 19:44:29,798 - model.model_utils - INFO - Memory usage: RSS=265.44 MB, VMS=476.48 MB
+2025-05-20 19:44:29,799 - model.model_utils - DEBUG - Model configured for 7 classes
+2025-05-20 19:44:30,484 - model.model_utils - INFO - Model loaded successfully
+2025-05-20 19:44:30,485 - model.model_utils - INFO - Memory usage: RSS=610.86 MB, VMS=958.36 MB
+2025-05-20 19:44:30,486 - main - INFO - Model preloaded successfully
+2025-05-20 19:45:58,186 - main - INFO - [deff5f5207b20076] Received file: download (1).jpeg
+2025-05-20 19:45:58,187 - main - DEBUG - [deff5f5207b20076] File content type: image/jpeg
+2025-05-20 19:45:58,207 - main - DEBUG - [deff5f5207b20076] Image validation passed
+2025-05-20 19:45:58,208 - main - DEBUG - [deff5f5207b20076] Using model
+2025-05-20 19:45:58,209 - model.model_utils - DEBUG - Starting image analysis
+2025-05-20 19:46:00,186 - model.model_utils - INFO - Analysis completed: Detected apple with 0.52 confidence
+2025-05-20 19:46:00,289 - main - INFO - [deff5f5207b20076] Analysis completed: {'status': 'success', 'fruit': 'apple', 'confidence': 0.525, 'volume_cm3': 7759126.54, 'weight_g': 6595257.56, 'calories_kcal': 3429533.93}
+2025-05-20 19:46:00,302 - main - DEBUG - [deff5f5207b20076] Cleaning GPU memory
+2025-05-20 19:48:00,671 - __main__ - INFO - Starting Uvicorn on port 8000
+2025-05-20 19:48:00,749 - main - INFO - Starting API server...
+2025-05-20 19:48:00,750 - main - DEBUG - Current working directory: C:\Users\spark\Downloads\fruit_api
+2025-05-20 19:48:00,751 - main - DEBUG - Model path: fasterrcnn_fruit_model.pth
+2025-05-20 19:48:00,752 - main - INFO - Model file exists! Size: 158.15 MB
+2025-05-20 19:48:00,753 - model.model_utils - INFO - Loading model from fasterrcnn_fruit_model.pth
+2025-05-20 19:48:00,754 - model.model_utils - DEBUG - Using device: cpu
+2025-05-20 19:48:00,754 - model.model_utils - INFO - Memory usage: RSS=264.14 MB, VMS=475.27 MB
+2025-05-20 19:48:00,755 - model.model_utils - DEBUG - Model configured for 7 classes
+2025-05-20 19:48:01,462 - model.model_utils - INFO - Model loaded successfully
+2025-05-20 19:48:01,463 - model.model_utils - INFO - Memory usage: RSS=610.08 MB, VMS=957.39 MB
+2025-05-20 19:48:01,464 - main - INFO - Model preloaded successfully
+2025-05-20 19:48:37,763 - main - INFO - [0df8ec4b5ef3878c] Received file: download (1).jpeg
+2025-05-20 19:48:37,764 - main - DEBUG - [0df8ec4b5ef3878c] File content type: image/jpeg
+2025-05-20 19:48:37,780 - main - DEBUG - [0df8ec4b5ef3878c] Image validation passed
+2025-05-20 19:48:37,780 - main - DEBUG - [0df8ec4b5ef3878c] Using model
+2025-05-20 19:48:37,781 - model.model_utils - DEBUG - Starting image analysis
+2025-05-20 19:48:39,652 - model.model_utils - INFO - Analysis completed: Detected apple with 0.52 confidence
+2025-05-20 19:48:39,738 - main - INFO - [0df8ec4b5ef3878c] Analysis completed: {'status': 'success', 'fruit': 'apple', 'confidence': 0.525, 'volume_cm3': 7759126.54, 'weight_g': 6595257.56, 'calories_kcal': 3429533.93}
+2025-05-20 19:48:39,749 - main - DEBUG - [0df8ec4b5ef3878c] Cleaning GPU memory
+2025-05-20 20:03:09,013 - __main__ - INFO - Starting Uvicorn on port 8000
+2025-05-20 20:03:09,090 - main - INFO - Starting API server...
+2025-05-20 20:03:09,090 - main - DEBUG - Current working directory: C:\Users\spark\Downloads\fruit_api
+2025-05-20 20:03:09,091 - main - DEBUG - Model path: fasterrcnn_fruit_model.pth
+2025-05-20 20:03:09,092 - main - INFO - Model file exists! Size: 158.15 MB
+2025-05-20 20:03:09,092 - model.model_utils - INFO - Loading model from fasterrcnn_fruit_model.pth
+2025-05-20 20:03:09,093 - model.model_utils - DEBUG - Using device: cpu
+2025-05-20 20:03:09,094 - model.model_utils - INFO - Memory usage: RSS=264.51 MB, VMS=475.62 MB
+2025-05-20 20:03:09,094 - model.model_utils - DEBUG - Model configured for 7 classes
+2025-05-20 20:03:09,780 - model.model_utils - INFO - Model loaded successfully
+2025-05-20 20:03:09,781 - model.model_utils - INFO - Memory usage: RSS=610.25 MB, VMS=957.59 MB
+2025-05-20 20:03:09,782 - main - INFO - Model preloaded successfully
+2025-05-20 20:03:09,783 - main - INFO - Shutting down API server...
+2025-05-20 20:03:59,562 - __main__ - INFO - Starting Uvicorn on port 8000
+2025-05-20 20:03:59,645 - main - INFO - Starting API server...
+2025-05-20 20:03:59,646 - main - DEBUG - Current working directory: C:\Users\spark\Downloads\fruit_api
+2025-05-20 20:03:59,647 - main - DEBUG - Model path: fasterrcnn_fruit_model.pth
+2025-05-20 20:03:59,647 - main - INFO - Model file exists! Size: 158.15 MB
+2025-05-20 20:03:59,655 - model.model_utils - INFO - Loading model from fasterrcnn_fruit_model.pth
+2025-05-20 20:03:59,657 - model.model_utils - DEBUG - Using device: cpu
+2025-05-20 20:03:59,657 - model.model_utils - INFO - Memory usage: RSS=264.32 MB, VMS=475.64 MB
+2025-05-20 20:03:59,658 - model.model_utils - DEBUG - Model configured for 7 classes
+2025-05-20 20:04:00,568 - model.model_utils - INFO - Model loaded successfully
+2025-05-20 20:04:00,570 - model.model_utils - INFO - Memory usage: RSS=608.43 MB, VMS=954.34 MB
+2025-05-20 20:04:00,572 - main - INFO - Model preloaded successfully
+2025-05-20 20:04:14,864 - main - INFO - [0cdef033b2898022] Received file: download (1).jpeg
+2025-05-20 20:04:14,865 - main - DEBUG - [0cdef033b2898022] File content type: image/jpeg
+2025-05-20 20:04:14,900 - main - DEBUG - [0cdef033b2898022] Image validation passed
+2025-05-20 20:04:14,905 - main - DEBUG - [0cdef033b2898022] Using model
+2025-05-20 20:04:14,905 - model.model_utils - DEBUG - Starting image analysis
+2025-05-20 20:04:17,068 - model.model_utils - INFO - Analysis completed: Detected apple with 0.52 confidence
+2025-05-20 20:04:17,159 - main - INFO - [0cdef033b2898022] Analysis completed: {'status': 'success', 'fruit': 'apple', 'confidence': 0.525, 'volume_cm3': 5.96, 'weight_g': 5.07, 'calories_kcal': 2.64}
+2025-05-20 20:04:17,169 - main - DEBUG - [0cdef033b2898022] Cleaning GPU memory
+2025-05-20 20:06:12,945 - __main__ - INFO - Starting Uvicorn on port 8000
+2025-05-20 20:06:13,016 - main - INFO - Starting API server...
+2025-05-20 20:06:13,017 - main - DEBUG - Current working directory: C:\Users\spark\Downloads\fruit_api
+2025-05-20 20:06:13,017 - main - DEBUG - Model path: fasterrcnn_fruit_model.pth
+2025-05-20 20:06:13,018 - main - INFO - Model file exists! Size: 158.15 MB
+2025-05-20 20:06:13,019 - model.model_utils - INFO - Loading model from fasterrcnn_fruit_model.pth
+2025-05-20 20:06:13,020 - model.model_utils - DEBUG - Using device: cpu
+2025-05-20 20:06:13,020 - model.model_utils - INFO - Memory usage: RSS=264.50 MB, VMS=475.68 MB
+2025-05-20 20:06:13,021 - model.model_utils - DEBUG - Model configured for 7 classes
+2025-05-20 20:06:13,717 - model.model_utils - INFO - Model loaded successfully
+2025-05-20 20:06:13,718 - model.model_utils - INFO - Memory usage: RSS=610.59 MB, VMS=958.11 MB
+2025-05-20 20:06:13,719 - main - INFO - Model preloaded successfully
+2025-05-20 20:22:56,076 - main - INFO - [fb24bffffeb54a23] Received file: download (1).jpeg
+2025-05-20 20:22:56,078 - main - DEBUG - [fb24bffffeb54a23] File content type: image/jpeg
+2025-05-20 20:22:56,110 - main - DEBUG - [fb24bffffeb54a23] Image validation passed
+2025-05-20 20:22:56,111 - main - DEBUG - [fb24bffffeb54a23] Using model
+2025-05-20 20:22:56,113 - model.model_utils - DEBUG - Starting image analysis
+2025-05-20 20:22:58,917 - model.model_utils - INFO - Analysis completed: Detected apple with 0.52 confidence
+2025-05-20 20:22:59,049 - main - INFO - [fb24bffffeb54a23] Analysis completed: {'status': 'success', 'fruit': 'apple', 'confidence': 0.525, 'volume_cm3': 381.7, 'weight_g': 324.45, 'calories_kcal': 168.71}
+2025-05-20 20:22:59,061 - main - DEBUG - [fb24bffffeb54a23] Cleaning GPU memory

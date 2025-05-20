@@ -48,7 +48,7 @@ def load_model(model_path):
         gc.collect()
         torch.cuda.empty_cache() if torch.cuda.is_available() else None
 
-        model.load_state_dict(torch.load(model_path, map_location=device))
+        model.load_state_dict(torch.load(model_path, map_location=device, weights_only=True))
         model.to(device)
         model.eval()
 
@@ -65,11 +65,14 @@ def load_model(model_path):
 
 def estimate_volume(image):
     width, height = image.size
-    avg_diameter = (width + height) / 2
-    spherical_vol = (4/3) * np.pi * (avg_diameter/2)**3
-    ellipsoid_vol = (4/3) * np.pi * (width/2) * (height/2) * ((width+height)/4)
-    cube_vol = width * height * ((width + height)/2)
-    return np.mean([spherical_vol, ellipsoid_vol, cube_vol])
+    # معامل معايرة: 1 بكسل = 0.04 سم (اضبط بناءً على صورك)
+    pixel_to_cm = 0.04
+    width_cm = width * pixel_to_cm
+    height_cm = height * pixel_to_cm
+    avg_diameter_cm = (width_cm + height_cm) / 2
+    # حساب الحجم ككرة (spherical volume) بس عشان نكون أدق
+    volume_cm3 = (4/3) * np.pi * (avg_diameter_cm/2)**3
+    return volume_cm3
 
 def analyze_image_from_bytes(model, image_bytes):
     try:
@@ -77,7 +80,7 @@ def analyze_image_from_bytes(model, image_bytes):
         
         image = Image.open(BytesIO(image_bytes)).convert("RGB")
         
-        max_size = 512  # قللنا الحجم عشان الذاكرة
+        max_size = 256  # قللنا الحجم عشان الذاكرة على Render
         if max(image.size) > max_size:
             ratio = max_size / max(image.size)
             new_size = tuple(int(dim * ratio) for dim in image.size)
@@ -121,7 +124,6 @@ def analyze_image_from_bytes(model, image_bytes):
         }
         logger.info(f"Analysis completed: Detected {fruit} with {confidence:.2f} confidence")
         return result
-    
     except Exception as e:
         logger.exception("Error during image analysis")
         raise

@@ -1,4 +1,5 @@
-from fastapi import FastAPI, File, UploadFile, HTTPException, BackgroundTasks, JSONResponse
+from fastapi import FastAPI, File, UploadFile, HTTPException, BackgroundTasks
+from starlette.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from model.model_utils import load_model, analyze_image_from_bytes
 from utils.logger import setup_logger
@@ -14,7 +15,7 @@ from contextlib import asynccontextmanager
 logger = setup_logger(__name__)
 
 model = None
-MODEL_PATH = os.environ.get('MODEL_PATH', './model/fasterrcnn_fruit_model.pth')
+MODEL_PATH = os.environ.get('MODEL_PATH', 'fasterrcnn_fruit_model.pth')
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
