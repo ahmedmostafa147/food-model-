@@ -1,0 +1,90 @@
+import torch
+import numpy as np
+from PIL import Image
+from io import BytesIO
+from torchvision import transforms
+# Updated import for newer torchvision versions
+from torchvision.models.detection import fasterrcnn_resnet50_fpn
+
+FRUIT_PROPERTIES = {
+    "apple": {"density": 0.85, "calories": 52, "volume_range": (150, 230)},
+    "banana": {"density": 0.94, "calories": 89, "volume_range": (100, 140)},
+    "orange": {"density": 0.90, "calories": 47, "volume_range": (150, 210)},
+    "raspberry": {"density": 1.03, "calories": 52, "volume_range": (2, 4)},
+    "strawberry": {"density": 1.03, "calories": 32, "volume_range": (12, 18)},
+    "mango": {"density": 0.85, "calories": 60, "volume_range": (150, 300)},
+}
+
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+def load_model(model_path):
+    # Updated model loading to be compatible with newer torchvision
+    try:
+        num_classes = len(FRUIT_PROPERTIES) + 1
+        
+        # Try newer torchvision API first
+        try:
+            from torchvision.models.detection.faster_rcnn import FastRCNNPredictor
+            model = fasterrcnn_resnet50_fpn(weights=None)
+            in_features = model.roi_heads.box_predictor.cls_score.in_features
+            model.roi_heads.box_predictor = FastRCNNPredictor(in_features, num_classes)
+        except (ImportError, AttributeError):
+            # Fallback to older API
+            from torchvision.models.detection.faster_rcnn import FastRCNNPredictor
+            model = fasterrcnn_resnet50_fpn(pretrained=False)
+            in_features = model.roi_heads.box_predictor.cls_score.in_features
+            model.roi_heads.box_predictor = FastRCNNPredictor(in_features, num_classes)
+        
+        model.load_state_dict(torch.load(model_path, map_location=device))
+        model.to(device)
+        model.eval()
+        return model
+    except Exception as e:
+        print(f"Error loading model: {e}")
+        raise
+
+def estimate_volume(image):
+    width, height = image.size
+    avg_diameter = (width + height) / 2
+    spherical_vol = (4/3) * np.pi * (avg_diameter/2)**3
+    ellipsoid_vol = (4/3) * np.pi * (width/2) * (height/2) * ((width+height)/4)
+    cube_vol = width * height * ((width + height)/2)
+    return np.mean([spherical_vol, ellipsoid_vol, cube_vol])
+
+def analyze_image_from_bytes(model, image_bytes):
+    image = Image.open(BytesIO(image_bytes)).convert("RGB")
+    transform = transforms.Compose([
+        transforms.Resize((224, 224)),
+        transforms.ToTensor(),
+        transforms.Normalize(mean=[0.485, 0.456, 0.406],
+                             std=[0.229, 0.224, 0.225])
+    ])
+    image_tensor = transform(image).unsqueeze(0).to(device)
+
+    with torch.no_grad():
+        prediction = model(image_tensor)[0]
+    
+    if len(prediction['labels']) == 0:
+        return {"status": "error", "message": "No fruit detected"}
+    
+    best_idx = torch.argmax(prediction['scores']).item()
+    label_idx = prediction['labels'][best_idx].item()
+    confidence = prediction['scores'][best_idx].item()
+    
+    fruit = list(FRUIT_PROPERTIES.keys())[label_idx - 1]
+    props = FRUIT_PROPERTIES[fruit]
+    pixel_vol = estimate_volume(image)
+    avg_volume = np.mean(props["volume_range"])
+    size_ratio = pixel_vol / avg_volume
+    est_vol = avg_volume * size_ratio
+    est_weight = est_vol * props["density"]
+    est_calories = (est_weight / 100) * props["calories"]
+
+    return {
+        "status": "success",
+        "fruit": fruit,
+        "confidence": round(confidence, 3),
+        "volume_cm3": round(est_vol, 2),
+        "weight_g": round(est_weight, 2),
+        "calories_kcal": round(est_calories, 2)
+    }

@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: fruit-analyzer-api
+    env: python
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "python upload_model.py && uvicorn main:app --host 0.0.0.0 --port 10000"
+    plan: free
+    disk:
+      name: model-data
+      mountPath: /models
+      sizeGB: 1
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.10"
+      - key: MODEL_PATH
+        value: "fasterrcnn_fruit_model.pth"
