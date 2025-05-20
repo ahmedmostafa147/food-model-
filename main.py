@@ -15,7 +15,7 @@ from contextlib import asynccontextmanager
 logger = setup_logger(__name__)
 
 model = None
-MODEL_PATH = os.environ.get('MODEL_PATH', 'fasterrcnn_fruit_model.pth')
+MODEL_PATH = os.environ.get('MODEL_PATH', './model/fasterrcnn_fruit_model.pth')
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
