@@ -13,4 +13,4 @@ services:
       - key: PYTHON_VERSION
         value: "3.10"
       - key: MODEL_PATH
-        value: "fasterrcnn_fruit_model.pth"
+        value: "/models/fasterrcnn_fruit_model.pth"

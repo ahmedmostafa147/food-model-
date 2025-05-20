@@ -7,8 +7,7 @@ app = FastAPI()
 model = None  # سيتم تحميل النموذج عند الطلب الأول
 
 # الحصول على مسار النموذج من المتغيرات البيئية أو استخدام المسار الافتراضي
-MODEL_PATH = os.environ.get('MODEL_PATH', 'fasterrcnn_fruit_model.pth')
-
+MODEL_PATH = os.environ.get('MODEL_PATH', '/models/fasterrcnn_fruit_model.pth')
 @app.on_event("startup")
 async def startup_event():
     print("Starting up API server...")
