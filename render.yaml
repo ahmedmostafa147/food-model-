@@ -3,7 +3,7 @@ services:
     name: fruit-analyzer-api
     env: python
     buildCommand: "pip install -r requirements.txt"
-    startCommand: "python download_model.py && uvicorn main:app --host 0.0.0.0 --port $PORT --workers 4"
+    startCommand: "python download_model.py && uvicorn main:app --host 0.0.0.0 --port 8080 --workers 4"
     plan: free
     envVars:
       - key: PYTHON_VERSION
