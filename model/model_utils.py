@@ -3,10 +3,10 @@ import numpy as np
 from PIL import Image
 from io import BytesIO
 from torchvision import transforms
-# Updated import for newer torchvision versions
 from torchvision.models.detection import fasterrcnn_resnet50_fpn
 import gc
 from utils.logger import setup_logger
+import psutil
 
 FRUIT_PROPERTIES = {
     "apple": {"density": 0.85, "calories": 52, "volume_range": (150, 230)},
@@ -20,28 +20,31 @@ FRUIT_PROPERTIES = {
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 logger = setup_logger(__name__)
 
+def log_memory_usage():
+    process = psutil.Process()
+    mem_info = process.memory_info()
+    logger.info(f"Memory usage: RSS={mem_info.rss / 1024**2:.2f} MB, VMS={mem_info.vms / 1024**2:.2f} MB")
+
 def load_model(model_path):
     try:
         logger.info(f"Loading model from {model_path}")
         logger.debug(f"Using device: {device}")
+        log_memory_usage()
         
         num_classes = len(FRUIT_PROPERTIES) + 1
         logger.debug(f"Model configured for {num_classes} classes")
         
-        # Try newer torchvision API first
         try:
             from torchvision.models.detection.faster_rcnn import FastRCNNPredictor
             model = fasterrcnn_resnet50_fpn(weights=None)
             in_features = model.roi_heads.box_predictor.cls_score.in_features
             model.roi_heads.box_predictor = FastRCNNPredictor(in_features, num_classes)
         except (ImportError, AttributeError):
-            # Fallback to older API
             from torchvision.models.detection.faster_rcnn import FastRCNNPredictor
             model = fasterrcnn_resnet50_fpn(pretrained=False)
             in_features = model.roi_heads.box_predictor.cls_score.in_features
             model.roi_heads.box_predictor = FastRCNNPredictor(in_features, num_classes)
         
-        # تحرير الذاكرة قبل تحميل النموذج
         gc.collect()
         torch.cuda.empty_cache() if torch.cuda.is_available() else None
 
@@ -50,7 +53,7 @@ def load_model(model_path):
         model.eval()
 
         logger.info("Model loaded successfully")
-        # تحسين أداء النموذج
+        log_memory_usage()
         if device.type == 'cuda':
             logger.debug("Converting model to FP16 for better GPU performance")
             model = model.half()
@@ -72,11 +75,9 @@ def analyze_image_from_bytes(model, image_bytes):
     try:
         logger.debug("Starting image analysis")
         
-        # تحسين معالجة الصورة
         image = Image.open(BytesIO(image_bytes)).convert("RGB")
         
-        # تحسين حجم الصورة للذاكرة
-        max_size = 1024
+        max_size = 512  # قللنا الحجم عشان الذاكرة
         if max(image.size) > max_size:
             ratio = max_size / max(image.size)
             new_size = tuple(int(dim * ratio) for dim in image.size)
@@ -120,7 +121,7 @@ def analyze_image_from_bytes(model, image_bytes):
         }
         logger.info(f"Analysis completed: Detected {fruit} with {confidence:.2f} confidence")
         return result
-        
+    
     except Exception as e:
         logger.exception("Error during image analysis")
         raise
@@ -128,5 +129,4 @@ def analyze_image_from_bytes(model, image_bytes):
         if torch.cuda.is_available():
             logger.debug("Cleaning GPU memory")
             torch.cuda.empty_cache()
-        # تنظيف الذاكرة
         gc.collect()

@@ -3,7 +3,7 @@ services:
     name: fruit-analyzer-api
     env: python
     buildCommand: "pip install -r requirements.txt"
-    startCommand: "python download_model.py && uvicorn main:app --host 0.0.0.0 --port $PORT --workers 4 --limit-concurrency 20"
+    startCommand: "python download_model.py && uvicorn main:app --host 0.0.0.0 --port $PORT --workers 1 --limit-concurrency 20"
     plan: free
     envVars:
       - key: PYTHON_VERSION
@@ -11,12 +11,14 @@ services:
       - key: MODEL_PATH
         value: "./model/fasterrcnn_fruit_model.pth"
       - key: LOG_LEVEL
-        value: "INFO"
+        value: "DEBUG"
       - key: MAX_WORKERS
         value: "4"
       - key: MAX_REQUESTS
         value: "100"
     healthCheckPath: "/health"
+    healthCheckTimeout: 120
+    startupTimeout: 120
     autoDeploy: true
     minScale: 1
     maxScale: 2
