@@ -2,7 +2,7 @@ from fastapi import FastAPI, File, UploadFile, HTTPException, BackgroundTasks
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from model.model_utils import load_model, analyze_image_from_bytes
-import logging
+from utils.logger import setup_logger
 import os
 import uvicorn
 from PIL import Image
@@ -11,9 +11,8 @@ import asyncio
 from functools import lru_cache
 import torch
 
-# إعداد Logging
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+# استبدال setup_logging القديم
+logger = setup_logger(__name__)
 
 app = FastAPI(title="Fruit Analyzer API",
              description="API for analyzing fruits in images",
@@ -28,27 +27,26 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-model = None  # سيتم تحميل النموذج عند الطلب الأول
+model = None  # سيتم تحميل النموذج عند الطلب
 
 # الحصول على مسار النموذج من المتغيرات البيئية
 MODEL_PATH = os.environ.get('MODEL_PATH', './model/fasterrcnn_fruit_model.pth')
 
 @app.on_event("startup")
 async def startup_event():
-    print("بدء تشغيل خادم API...")
-    print(f"المجلد الحالي: {os.getcwd()}")
-    print(f"مسار النموذج: {MODEL_PATH}")
+    logger.info("Starting API server...")
+    logger.debug(f"Current working directory: {os.getcwd()}")
+    logger.debug(f"Model path: {MODEL_PATH}")
     
     if os.path.exists(MODEL_PATH):
-        print("ملف النموذج موجود!")
-        print(f"حجم ملف النموذج: {os.path.getsize(MODEL_PATH) / (1024*1024):.2f} ميجابايت")
+        model_size = os.path.getsize(MODEL_PATH) / (1024*1024)
+        logger.info(f"Model file exists! Size: {model_size:.2f} MB")
     else:
-        print(f"تحذير: ملف النموذج غير موجود في {MODEL_PATH}!")
-        print("محتويات مجلد model:")
+        logger.error(f"Warning: Model file not found at {MODEL_PATH}!")
         try:
-            print(os.listdir('./model'))
-        except:
-            print("مجلد model غير موجود!")
+            logger.debug(f"Model directory contents: {os.listdir('./model')}")
+        except Exception as e:
+            logger.error(f"Error accessing model directory: {e}")
 
 def get_model():
     global model
@@ -98,44 +96,48 @@ async def health_check():
 
 @app.post("/analyze/")
 async def analyze(background_tasks: BackgroundTasks, file: UploadFile = File(...)):
+    request_id = os.urandom(8).hex()  # إنشاء معرف فريد للطلب
     try:
-        logger.info(f"Received file: {file.filename}")
+        logger.info(f"[{request_id}] Received file: {file.filename}")
+        logger.debug(f"[{request_id}] File content type: {file.content_type}")
         
         # قراءة وتحقق من الصورة
         image_bytes = await validate_image(file)
-        logger.info("Image validated successfully")
+        logger.debug(f"[{request_id}] Image validation passed")
         
         # استخدام النموذج المخزن مؤقتاً
         try:
             current_model = get_cached_model()
-            logger.info("Using cached model")
+            logger.debug(f"[{request_id}] Using cached model")
         except Exception as e:
-            logger.error(f"Error loading cached model: {e}")
+            logger.error(f"[{request_id}] Model loading error: {str(e)}", exc_info=True)
             raise HTTPException(
                 status_code=500,
-                detail="Error loading model"
+                detail=f"Error loading model: {str(e)}"
             )
         
         # تحليل الصورة
         try:
             result = analyze_image_from_bytes(current_model, image_bytes)
-            logger.info("Analysis completed successfully")
+            logger.info(f"[{request_id}] Analysis completed: {result}")
         except Exception as e:
-            logger.error(f"Error during image analysis: {e}")
+            logger.error(f"[{request_id}] Analysis error: {str(e)}", exc_info=True)
             raise HTTPException(
                 status_code=500,
-                detail="Error analyzing image"
+                detail=f"Error analyzing image: {str(e)}"
             )
         
-        # تنظيف الذاكرة في الخلفية
+        # تنظيف الذاكرة
+        background_tasks.add_task(lambda: logger.debug(f"[{request_id}] Cleaning GPU memory"))
         background_tasks.add_task(lambda: torch.cuda.empty_cache() if torch.cuda.is_available() else None)
         
         return JSONResponse(content=result)
         
     except HTTPException as he:
+        logger.error(f"[{request_id}] HTTP Exception: {he.detail}")
         raise he
     except Exception as e:
-        logger.exception("Unexpected error during analysis")
+        logger.exception(f"[{request_id}] Unexpected error")
         raise HTTPException(
             status_code=500,
             detail="Internal server error"

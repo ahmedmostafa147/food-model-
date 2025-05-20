@@ -6,6 +6,7 @@ from torchvision import transforms
 # Updated import for newer torchvision versions
 from torchvision.models.detection import fasterrcnn_resnet50_fpn
 import gc
+from utils.logger import setup_logger
 
 FRUIT_PROPERTIES = {
     "apple": {"density": 0.85, "calories": 52, "volume_range": (150, 230)},
@@ -17,11 +18,15 @@ FRUIT_PROPERTIES = {
 }
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+logger = setup_logger(__name__)
 
 def load_model(model_path):
-    # Updated model loading to be compatible with newer torchvision
     try:
+        logger.info(f"Loading model from {model_path}")
+        logger.debug(f"Using device: {device}")
+        
         num_classes = len(FRUIT_PROPERTIES) + 1
+        logger.debug(f"Model configured for {num_classes} classes")
         
         # Try newer torchvision API first
         try:
@@ -44,13 +49,15 @@ def load_model(model_path):
         model.to(device)
         model.eval()
 
+        logger.info("Model loaded successfully")
         # تحسين أداء النموذج
         if device.type == 'cuda':
-            model = model.half()  # تحويل النموذج إلى FP16 للأداء الأفضل على GPU
-            
+            logger.debug("Converting model to FP16 for better GPU performance")
+            model = model.half()
+        
         return model
     except Exception as e:
-        print(f"Error loading model: {e}")
+        logger.exception("Error loading model")
         raise
 
 def estimate_volume(image):
@@ -63,6 +70,8 @@ def estimate_volume(image):
 
 def analyze_image_from_bytes(model, image_bytes):
     try:
+        logger.debug("Starting image analysis")
+        
         # تحسين معالجة الصورة
         image = Image.open(BytesIO(image_bytes)).convert("RGB")
         
@@ -85,8 +94,9 @@ def analyze_image_from_bytes(model, image_bytes):
             prediction = model(image_tensor)[0]
         
         if len(prediction['labels']) == 0:
+            logger.warning("No fruit detected in image")
             return {"status": "error", "message": "No fruit detected"}
-        
+            
         best_idx = torch.argmax(prediction['scores']).item()
         label_idx = prediction['labels'][best_idx].item()
         confidence = prediction['scores'][best_idx].item()
@@ -100,7 +110,7 @@ def analyze_image_from_bytes(model, image_bytes):
         est_weight = est_vol * props["density"]
         est_calories = (est_weight / 100) * props["calories"]
 
-        return {
+        result = {
             "status": "success",
             "fruit": fruit,
             "confidence": round(confidence, 3),
@@ -108,7 +118,15 @@ def analyze_image_from_bytes(model, image_bytes):
             "weight_g": round(est_weight, 2),
             "calories_kcal": round(est_calories, 2)
         }
+        logger.info(f"Analysis completed: Detected {fruit} with {confidence:.2f} confidence")
+        return result
+        
+    except Exception as e:
+        logger.exception("Error during image analysis")
+        raise
     finally:
+        if torch.cuda.is_available():
+            logger.debug("Cleaning GPU memory")
+            torch.cuda.empty_cache()
         # تنظيف الذاكرة
         gc.collect()
-        torch.cuda.empty_cache() if torch.cuda.is_available() else None
