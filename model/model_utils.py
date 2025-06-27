@@ -8,13 +8,29 @@ import gc
 from utils.logger import setup_logger
 import psutil
 
+
 FRUIT_PROPERTIES = {
-    "apple": {"density": 0.85, "calories": 52, "volume_range": (150, 230)},
-    "banana": {"density": 0.94, "calories": 89, "volume_range": (100, 140)},
-    "orange": {"density": 0.90, "calories": 47, "volume_range": (150, 210)},
-    "raspberry": {"density": 1.03, "calories": 52, "volume_range": (2, 4)},
-    "strawberry": {"density": 1.03, "calories": 32, "volume_range": (12, 18)},
-    "mango": {"density": 0.85, "calories": 60, "volume_range": (150, 300)},
+    "apple": {
+        "density": 0.85,
+        "calories": 52,
+        "color": "red",
+        "shape": "round",
+        "volume_range": (150, 230)
+    },
+    "orange": {
+        "density": 0.90,
+        "calories": 47,
+        "color": "orange",
+        "shape": "round",
+        "volume_range": (150, 210)
+    },
+    "none": {
+        "density": 0,
+        "calories": 0,
+        "color": "none",
+        "shape": "none",
+        "volume_range": (0, 0)
+    }
 }
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -30,38 +46,39 @@ def load_model(model_path):
         logger.info(f"Loading model from {model_path}")
         logger.debug(f"Using device: {device}")
         log_memory_usage()
-        
-        num_classes = len(FRUIT_PROPERTIES) + 1
-        logger.debug(f"Model configured for {num_classes} classes")
-        
-        try:
-            from torchvision.models.detection.faster_rcnn import FastRCNNPredictor
-            model = fasterrcnn_resnet50_fpn(weights=None)
-            in_features = model.roi_heads.box_predictor.cls_score.in_features
-            model.roi_heads.box_predictor = FastRCNNPredictor(in_features, num_classes)
-        except (ImportError, AttributeError):
-            from torchvision.models.detection.faster_rcnn import FastRCNNPredictor
-            model = fasterrcnn_resnet50_fpn(pretrained=False)
-            in_features = model.roi_heads.box_predictor.cls_score.in_features
-            model.roi_heads.box_predictor = FastRCNNPredictor(in_features, num_classes)
-        
+
+        # ✅ قراءة عدد الفئات من ملف الـcheckpoint
+        checkpoint = torch.load(model_path, map_location=device)
+        cls_weight = checkpoint['roi_heads.box_predictor.cls_score.weight']
+        num_classes = cls_weight.shape[0]
+        logger.info(f"Detected {num_classes} classes in checkpoint")
+
+        # ✅ بناء الموديل بنفس عدد الفئات اللي اتدرب عليها
+        from torchvision.models.detection.faster_rcnn import FastRCNNPredictor
+        model = fasterrcnn_resnet50_fpn(weights=None)
+        in_features = model.roi_heads.box_predictor.cls_score.in_features
+        model.roi_heads.box_predictor = FastRCNNPredictor(in_features, num_classes)
+
+        # ✅ تحميل الـ weights
         gc.collect()
         torch.cuda.empty_cache() if torch.cuda.is_available() else None
-
-        model.load_state_dict(torch.load(model_path, map_location=device, weights_only=True))
+        model.load_state_dict(checkpoint)
         model.to(device)
         model.eval()
 
         logger.info("Model loaded successfully")
         log_memory_usage()
+
         if device.type == 'cuda':
             logger.debug("Converting model to FP16 for better GPU performance")
             model = model.half()
-        
+
         return model
+
     except Exception as e:
         logger.exception("Error loading model")
         raise
+
 
 def estimate_volume(image):
     width, height = image.size
